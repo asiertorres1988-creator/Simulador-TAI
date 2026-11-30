@@ -131,7 +131,7 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:30px 10px}
 <main id="app"></main>
 <footer>Simulador TAI · Temario de 34 temas de la convocatoria publicada en el BOE de 26/11/2026 (BOE-A-2026-24839) · Ejercicio único: 80 preguntas + supuesto práctico de 20 (Bloques II y III o II y IV), 120 minutos, cada error resta 1/3.<br>Preguntas de exámenes oficiales del INAP (dominio público, art. 13 TRLPI), tests de preparación y banco propio. Cada usuario tiene su propio progreso, guardado en el navegador donde practica.</footer>
 <div class="toast" id="toast"></div>
-<script src="users.js"></script>
+<script>document.write('<script src="users.js?t='+Date.now()+'"><\/script>')</script>
 <script>
 "use strict";
 let D = null;
