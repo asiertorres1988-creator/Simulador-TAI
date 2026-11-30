@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador TAI · Técnicos Auxiliares de Informática</title>
+<meta name="description" content="Simulador de examen TAI (Técnicos Auxiliares de Informática de la Administración del Estado): simulacros oficiales, test por temas, supuestos prácticos y estadísticas.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23123a6b'/><text x='32' y='42' font-family='Arial' font-weight='700' font-size='24' text-anchor='middle' fill='%23ffc400'>TAI</text></svg>">
+<style>
+:root{
+  --ink:#14213d; --ink2:#4a5568; --mute:#8a94a6; --line:#e3e7ee; --bg:#f4f6fa; --card:#fff;
+  --brand:#123a6b; --brand2:#1d5fa8; --gold:#ffc400; --ok:#1f8a4c; --okbg:#e7f5ec; --ko:#c0392b; --kobg:#fbeaea; --warn:#b7791f; --warnbg:#fff6e0;
+  --r:14px; --sh:0 1px 2px rgba(20,33,61,.06),0 4px 16px rgba(20,33,61,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+button{font:inherit;cursor:pointer}
+a{color:var(--brand2)}
+header.top{background:var(--brand);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.top .in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px;cursor:pointer;user-select:none}
+.logo b{background:var(--gold);color:var(--brand);border-radius:8px;padding:2px 7px;font-size:14px}
+.top nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.top nav button{background:transparent;border:0;color:#dfe8f5;padding:7px 11px;border-radius:8px;font-size:14px}
+.top nav button:hover,.top nav button.on{background:rgba(255,255,255,.12);color:#fff}
+main{max-width:1080px;margin:0 auto;padding:22px 18px 80px}
+h1{font-size:26px;margin:4px 0 6px}
+h2{font-size:19px;margin:26px 0 10px}
+p.lead{color:var(--ink2);margin:0 0 18px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px}
+.tile{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:18px;box-shadow:var(--sh);transition:transform .12s,border-color .12s}
+.tile:hover{transform:translateY(-2px);border-color:var(--brand2)}
+.tile .ic{font-size:24px}
+.tile h3{margin:0;font-size:17px}
+.tile p{margin:0;color:var(--ink2);font-size:14px}
+.tile.hero{grid-column:1/-1;background:linear-gradient(135deg,#123a6b,#1d5fa8);color:#fff;border:0}
+.tile.hero p{color:#dbe7f7}
+.tile.hero .pill{background:rgba(255,255,255,.15);color:#fff}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eef2f8;color:var(--ink2);margin-right:4px}
+.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--brand2);color:#fff;font-weight:600}
+.btn:hover{filter:brightness(1.08)}
+.btn.sec{background:#e9eef6;color:var(--brand)}
+.btn.ghost{background:transparent;color:var(--brand2);border:1px solid var(--line)}
+.btn.warn{background:var(--ko)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--mute);font-size:14px}
+label.chk{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+label.chk:hover{background:#f2f5fa}
+label.chk input{margin-top:3px}
+.blk{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;background:#fff}
+.blk summary{padding:12px 14px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.blk .body{padding:0 10px 10px}
+select,input[type=number]{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+/* exam */
+.exambar{position:sticky;top:56px;z-index:10;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:var(--sh);margin-bottom:14px}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;color:var(--brand)}
+.timer.low{color:var(--ko)}
+.prog{flex:1;min-width:120px;height:8px;background:#edf1f7;border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--brand2);width:0}
+.qcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}
+.qmeta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.qtext{font-size:17px;font-weight:600;margin:4px 0 14px;white-space:pre-wrap}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:8px;color:var(--ink)}
+.opt:hover{border-color:var(--brand2)}
+.opt .l{flex:none;width:26px;height:26px;border-radius:50%;background:#eef2f8;display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--brand)}
+.opt.sel{border-color:var(--brand2);background:#eef5ff}
+.opt.sel .l{background:var(--brand2);color:#fff}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.ok .l{background:var(--ok);color:#fff}
+.opt.ko{border-color:var(--ko);background:var(--kobg)}
+.opt.ko .l{background:var(--ko);color:#fff}
+.expl{margin-top:10px;padding:12px 14px;border-radius:10px;background:#f6f8fb;border-left:4px solid var(--brand2);font-size:14px;color:var(--ink2);white-space:pre-wrap}
+.nav{display:flex;gap:8px;justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}
+.dots button{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--ink2);padding:0}
+.dots button.ans{background:#dbe8fb;border-color:#b6cff3;color:var(--brand)}
+.dots button.cur{outline:2px solid var(--brand);outline-offset:1px}
+.dots button.flag{box-shadow:inset 0 -3px 0 var(--gold)}
+.dots button.okd{background:var(--okbg);border-color:#a8d9b9;color:var(--ok)}
+.dots button.kod{background:var(--kobg);border-color:#efb3ad;color:var(--ko)}
+.supuesto{background:var(--warnbg);border:1px solid #f1dca3;border-radius:12px;padding:14px 16px;margin-bottom:14px;font-size:15px}
+.supuesto h3{margin:0 0 6px;font-size:16px}
+.supuesto p{margin:6px 0}
+/* results */
+.score{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .v{font-size:26px;font-weight:800;line-height:1.1}
+.stat .k{font-size:13px;color:var(--mute)}
+.v.ok{color:var(--ok)} .v.ko{color:var(--ko)}
+.verdict{padding:14px 16px;border-radius:12px;font-weight:600;margin:10px 0}
+.verdict.ok{background:var(--okbg);color:var(--ok)} .verdict.ko{background:var(--kobg);color:var(--ko)}
+table.t{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border-radius:12px;overflow:hidden}
+table.t th,table.t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{background:#f2f5fa;color:var(--ink2);font-weight:600}
+.bar{height:8px;background:#edf1f7;border-radius:99px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%}
+.flagbtn{background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:13px;color:var(--ink2)}
+.flagbtn.on{background:#fff4cc;border-color:var(--gold);color:#7a5b00}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:99;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:30px 10px}
+.code{margin:0;font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.kbd{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#eef2f8;border-radius:5px;padding:1px 5px}
+@media (max-width:640px){
+  header.top{position:static}
+  .top .in{padding:8px 10px;gap:6px}
+  .logo .lt{display:none}
+  .top nav{flex-wrap:nowrap;overflow-x:auto}
+  .top nav button{padding:6px 8px;font-size:13px;white-space:nowrap}
+  h1{font-size:22px}
+  .exambar{top:0;border-radius:0 0 12px 12px}
+  .qtext{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="logo" onclick="go('home')"><b>TAI</b> <span class="lt">Simulador de examen</span></div>
+  <nav id="topnav">
+    <button data-v="home" onclick="go('home')">Inicio</button>
+    <button data-v="temas" onclick="go('temas')">Test por temas</button>
+    <button data-v="oficiales" onclick="go('oficiales')">Exámenes oficiales</button>
+    <button data-v="stats" onclick="go('stats')">Mi progreso</button>
+  </nav>
+</div></header>
+<main id="app"></main>
+<footer>Simulador TAI · Programa del temario 2027 · Formato del ejercicio único (BOE 22/12/2025): 80 preguntas + supuesto práctico de 20, 120 minutos, cada error resta 1/3.<br>Preguntas de exámenes oficiales del INAP (dominio público, art. 13 TRLPI), tests de preparación y banco propio. Tus resultados se guardan solo en este navegador.</footer>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script>
+"use strict";
+const D = window.TAI_DATA;
+D.ex.sort((a,b)=>(+b.year)-(+a.year));
+const TEMARIO = {
+ 1:{n:'Organización del Estado y Administración electrónica',t:{1:'Constitución Española. Derechos y deberes. La Corona',2:'Cortes Generales. Tribunal Constitucional. Defensor del Pueblo',3:'El Gobierno. Relaciones Gobierno-Cortes',4:'TREBEP. Ley 19/2013 de transparencia. Agenda 2030',5:'Igualdad, violencia de género, LGTBI, discapacidad y dependencia',6:'Sociedad de la información. Identidad y firma electrónica. DNIe',7:'Protección de datos. Derechos digitales. Reglamento de IA',8:'Administración electrónica. ENS, ENI, CCN-STIC 800, NTI',9:'Sedes electrónicas, identificación y servicios comunes'}},
+ 2:{n:'Tecnología básica',t:{1:'Informática básica. Representación de la información. Arquitectura',2:'Periféricos, impresión, almacenamiento, videoconferencia',3:'Estructuras de datos, ficheros, algoritmos y formatos',4:'Sistemas operativos: Windows, Unix/Linux y móviles',5:'SGBD relacionales, orientados a objetos y NoSQL',6:'Inteligencia artificial. Business Intelligence. OLTP y OLAP'}},
+ 3:{n:'Desarrollo de sistemas',t:{1:'Modelado de datos. E/R. Modelo relacional. Normalización',2:'Lenguajes de programación. Estructuras de control y datos',3:'SQL. Procedimientos almacenados. Disparadores',4:'Orientación a objetos. Patrones de diseño. UML',5:'Java EE / Jakarta EE y .NET',6:'Arquitectura cliente/servidor, multicapa y servicios web',7:'Aplicaciones web. HTML, XML, JavaScript, scripts',8:'Accesibilidad, usabilidad y seguridad en el desarrollo',9:'Repositorios, metodologías, CI, pruebas y control de versiones'}},
+ 4:{n:'Sistemas y comunicaciones',t:{1:'Administración de SO y software de base',2:'Administración de BD, almacenamiento, backup y virtualización',3:'Correo electrónico, contenedores, microservicios y cloud',4:'Redes de área local: usuarios, dispositivos y monitorización',5:'Seguridad, criptografía, firma digital, CPD e incidencias',6:'Comunicaciones: medios, equipos y redes móviles',7:'Modelos TCP/IP y OSI. Protocolos TCP/IP',8:'Internet. HTTP, HTTPS y SSL/TLS',9:'Seguridad perimetral, VPN y seguridad en el puesto',10:'Redes locales: tipología, acceso y dispositivos'}}
+};
+const ROMAN={1:'I',2:'II',3:'III',4:'IV'};
+const MIX={1:20,2:14,3:22,4:24}; // reparto del simulacro (80), similar a los exámenes oficiales
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=n=>Math.random()*n|0;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+// ---------- storage ----------
+const ST={get(k,d){try{const v=localStorage.getItem('tai_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('tai_'+k,JSON.stringify(v))}catch(e){}}};
+D.q.forEach((q,i)=>{q.id='q'+i});
+const byId=Object.fromEntries(D.q.map(q=>[q.id,q]));
+function qkey(q){return q.id||('g:'+q.q)}
+// ---------- generadores ----------
+function ip2n(a){return a.split('.').reduce((s,x)=>s*256+ +x,0)}
+function n2ip(n){return [24,16,8,0].map(s=>(n>>>s)&255).join('.')}
+function maskN(p){return p===0?0:(0xFFFFFFFF<<(32-p))>>>0}
+function genSubnet(){
+  const p=18+rnd(13); // 18..30
+  const bases=[[10,rnd(256),rnd(256),1+rnd(254)],[172,16+rnd(16),rnd(256),1+rnd(254)],[192,168,rnd(256),1+rnd(254)],[80+rnd(120),rnd(256),rnd(256),1+rnd(254)]];
+  const ip=bases[rnd(4)].join('.'); const n=ip2n(ip),m=maskN(p),net=(n&m)>>>0,bc=(net|(~m>>>0))>>>0,hosts=Math.pow(2,32-p)-2;
+  const type=rnd(5); let q,ok,ds;
+  const near=(v,d)=>[...new Set(d.filter(x=>x!==v))].slice(0,3);
+  if(type===0){q=`¿Cuál es la dirección de red de la IP ${ip}/${p}?`;ok=n2ip(net);
+    ds=near(ok,[n2ip(net+Math.pow(2,32-p)),n2ip((n&maskN(p-1))>>>0),n2ip((n&maskN(Math.min(p+1,30)))>>>0),n2ip(net+1),n2ip(n&maskN(Math.max(p-2,8)))]);}
+  else if(type===1){q=`¿Cuál es la dirección de difusión (broadcast) de la red a la que pertenece ${ip}/${p}?`;ok=n2ip(bc);
+    ds=near(ok,[n2ip(bc-1),n2ip((net|(~maskN(p-1)>>>0))>>>0),n2ip((n&maskN(Math.min(p+1,30))|(~maskN(Math.min(p+1,30))>>>0))>>>0),n2ip(bc+Math.pow(2,32-p)),n2ip(net)]);}
+  else if(type===2){q=`¿Cuántas direcciones de host utilizables tiene una red con máscara /${p} (${n2ip(m)})?`;ok=String(hosts);
+    ds=near(ok,[String(hosts+2),String(Math.pow(2,33-p)-2),String(Math.max(Math.pow(2,31-p)-2,0)),String(hosts+1),String(Math.pow(2,32-p))]);}
+  else if(type===3){q=`La máscara /${p} expresada en notación decimal es:`;ok=n2ip(m);
+    ds=near(ok,[n2ip(maskN(p-1)),n2ip(maskN(Math.min(p+1,32))),n2ip(maskN(p-8>0?p-8:p+2)),n2ip(maskN(Math.min(p+2,32)))]);}
+  else {q=`Para la red de ${ip}/${p}, ¿cuál es el rango de hosts utilizables?`;ok=`${n2ip(net+1)} - ${n2ip(bc-1)}`;
+    ds=near(ok,[`${n2ip(net)} - ${n2ip(bc)}`,`${n2ip(net+1)} - ${n2ip(bc)}`,`${n2ip(net)} - ${n2ip(bc-1)}`,`${n2ip(net+2)} - ${n2ip(bc-2)}`]);}
+  while(ds.length<3) ds.push(n2ip(net+(ds.length+2)*7));
+  const o=shuffle([ok,...ds]);
+  return {b:4,t:7,q,o,a:o.indexOf(ok),e:`Red ${n2ip(net)}/${p} · máscara ${n2ip(m)} · broadcast ${n2ip(bc)} · hosts ${n2ip(net+1)}–${n2ip(bc-1)} (${hosts} utilizables = 2^${32-p} − 2).`,s:'Generador de subnetting',gen:1};
+}
+function genBase(){
+  const v=8+rnd(248); const kinds=[['decimal',10],['binario',2],['hexadecimal',16],['octal',8]];
+  let a=kinds[rnd(4)],b;do{b=kinds[rnd(4)]}while(b===a);
+  const f=(x,base)=>x.toString(base).toUpperCase();
+  const ok=f(v,b[1]); const ds=[...new Set([f(v+1,b[1]),f(v-1,b[1]),f(v^4,b[1]),f(v+8,b[1]),f(v^1,b[1])].filter(x=>x!==ok))].slice(0,3);
+  const o=shuffle([ok,...ds]);
+  return {b:2,t:1,q:`El número ${f(v,a[1])} en ${a[0]} equivale en ${b[0]} a:`,o,a:o.indexOf(ok),e:`${f(v,a[1])} (${a[0]}) = ${v} (decimal) = ${f(v,2)} (binario) = ${f(v,8)} (octal) = ${f(v,16)} (hexadecimal).`,s:'Generador de conversión entre bases',gen:1};
+}
+// ---------- estado del examen ----------
+let EX=null, TIMER=null;
+function startExam(cfg){
+  // cfg: {title, mode:'sim'|'test'|'oficial'|'repaso', parts:[{name, qs:[...], sup?}], minutes, instant}
+  cfg.parts.forEach(p=>p.qs=p.qs.map(q=>({...q})));
+  EX={...cfg, cur:0, part:0, ans:{}, flags:{}, start:Date.now(), done:false};
+  EX.all=[];cfg.parts.forEach((p,pi)=>p.qs.forEach((q,qi)=>EX.all.push({pi,qi,q})));
+  if(cfg.minutes){EX.end=Date.now()+cfg.minutes*60000;clearInterval(TIMER);TIMER=setInterval(tick,1000)}
+  go('exam');
+}
+function tick(){
+  if(!EX||EX.done){clearInterval(TIMER);return}
+  const el=$('#timer');const left=Math.max(0,EX.end-Date.now());
+  if(el){const m=Math.floor(left/60000),s=Math.floor(left/1000)%60;el.textContent=`${m}:${String(s).padStart(2,'0')}`;el.classList.toggle('low',left<10*60000)}
+  if(left<=0){toast('Tiempo agotado');finishExam()}
+}
+function answered(i){return EX.ans[i]!==undefined}
+function renderExam(){
+  const i=EX.cur, it=EX.all[i], q=it.q, part=EX.parts[it.pi];
+  const n=EX.all.length, nAns=Object.keys(EX.ans).length;
+  const showRes=EX.done||(EX.instant&&answered(i));
+  let h=`<div class="exambar"><strong>${esc(EX.title)}</strong>${EX.minutes?`<span class="timer" id="timer"></span>`:''}<div class="prog"><i style="width:${nAns/n*100}%"></i></div><span class="muted">${nAns}/${n} respondidas</span>${EX.done?`<button class="btn sec" onclick="go('result')">Ver resultado</button>`:`<button class="btn" onclick="confirmFinish()">Entregar</button>`}</div>`;
+  if(part.sup&&(i===0||EX.all[i-1].pi!==it.pi||true)){
+    if(part.sup) h+=`<details class="supuesto" ${it.qi<1?'open':''}><summary><b>${esc(part.name)}${part.sup.title&&part.sup.title!==part.name?': '+esc(part.sup.title):''}</b> (pulsa para ${it.qi<1?'plegar':'ver'} el enunciado)</summary>${supBody(part.sup)}</details>`;
+  }
+  const tag=q.b?`<span class="pill">Bloque ${ROMAN[q.b]}${q.t?' · Tema '+q.t:''}</span>`:'';
+  h+=`<div class="qcard"><div class="qmeta"><span class="pill">${esc(part.name)} · ${it.qi+1}/${part.qs.length}</span>${tag}${q.off?'<span class="pill" style="background:#fff4cc;color:#7a5b00">Examen oficial TAI</span>':''}${q.s?`<span class="pill">${esc(q.s)}</span>`:''}<span style="margin-left:auto"></span>${EX.done?'':`<button class="flagbtn ${EX.flags[i]?'on':''}" onclick="toggleFlag()">${EX.flags[i]?'★ Marcada':'☆ Marcar'}</button>`}</div>
+  <div class="qtext">${i+1}. ${esc(q.q)}</div>`;
+  q.o.forEach((o,k)=>{
+    let cls='';const sel=EX.ans[i]===k;
+    if(showRes){if(k===q.a)cls='ok';else if(sel)cls='ko'}else if(sel)cls='sel';
+    h+=`<button class="opt ${cls}" ${showRes?'disabled':''} onclick="pick(${k})"><span class="l">${'abcd'[k]}</span><span style="min-width:0">${optHtml(o)}</span></button>`;
+  });
+  if(showRes){
+    const st=EX.ans[i]===undefined?'<b style="color:var(--warn)">En blanco.</b>':EX.ans[i]===q.a?'<b style="color:var(--ok)">Correcta.</b>':'<b style="color:var(--ko)">Incorrecta.</b>';
+    h+=`<div class="expl">${st} Respuesta correcta: <b>${'abcd'[q.a]})</b> ${q.o[q.a].includes('\n')?'(ver opción marcada en verde)':esc(q.o[q.a])}${q.e?'\n\n'+esc(q.e):''}</div>`;
+  }
+  h+=`<div class="nav"><button class="btn ghost" ${i===0?'disabled':''} onclick="move(-1)">← Anterior</button>
+  ${!EX.done&&answered(i)&&!EX.instant?`<button class="btn ghost" onclick="clearAns()">Dejar en blanco</button>`:''}
+  <button class="btn ${i===n-1?'sec':''}" onclick="${i===n-1?(EX.done?"go('result')":'confirmFinish()'):'move(1)'}">${i===n-1?(EX.done?'Resultado':'Entregar'):'Siguiente →'}</button></div></div>`;
+  h+=`<div class="dots">${EX.all.map((x,k)=>{let c='';if(EX.done||EX.instant&&answered(k)){c=EX.ans[k]===undefined?'':(EX.ans[k]===x.q.a?'okd':'kod')}else if(answered(k))c='ans';return `<button class="${c} ${k===i?'cur':''} ${EX.flags[k]?'flag':''}" onclick="jump(${k})" title="${esc(EX.parts[x.pi].name)}">${k+1}</button>`}).join('')}</div>`;
+  if(!EX.done)h+=`<p class="muted" style="margin-top:12px">Atajos: <span class="kbd">A</span>–<span class="kbd">D</span> responder · <span class="kbd">←</span> <span class="kbd">→</span> navegar · <span class="kbd">M</span> marcar</p>`;
+  $('#app').innerHTML=h; if(EX.minutes&&!EX.done)tick();
+}
+function supBody(sp){return sp.text.map(t=>`<p>${esc(t)}</p>`).join('')+(sp.img||[]).map(src=>`<a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="Figura del supuesto" style="max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;margin:8px 0"></a>`).join('')}
+function optHtml(o){return o.includes('\n')?`<pre class="code">${esc(o)}</pre>`:esc(o)}
+function pick(k){if(EX.done)return;const i=EX.cur;if(EX.instant&&answered(i))return;EX.ans[i]=k;if(EX.instant){recordOne(i)};renderExam()}
+function clearAns(){delete EX.ans[EX.cur];renderExam()}
+function move(d){EX.cur=Math.max(0,Math.min(EX.all.length-1,EX.cur+d));renderExam();window.scrollTo({top:0})}
+function jump(k){EX.cur=k;renderExam();window.scrollTo({top:0})}
+function toggleFlag(){EX.flags[EX.cur]=!EX.flags[EX.cur];renderExam()}
+function confirmFinish(){
+  const n=EX.all.length,a=Object.keys(EX.ans).length;
+  const h=`<div class="card" style="max-width:520px;margin:40px auto;text-align:center"><h2 style="margin-top:0">¿Entregar el examen?</h2><p>Has respondido <b>${a}</b> de <b>${n}</b> preguntas.${a<n?` Quedan ${n-a} en blanco (no penalizan).`:''}</p><div class="row" style="justify-content:center"><button class="btn sec" onclick="renderExam()">Seguir respondiendo</button><button class="btn" onclick="finishExam()">Entregar y corregir</button></div></div>`;
+  $('#app').innerHTML=h;
+}
+// estadística por pregunta
+function recordOne(i){
+  const it=EX.all[i],q=it.q;if(EX.ans[i]===undefined)return;
+  const S=ST.get('qs',{});const k=qkey(q);const ok=EX.ans[i]===q.a;
+  if(!q.gen){S[k]=S[k]||{c:0,w:0};ok?S[k].c++:S[k].w++;S[k].l=ok?1:0;ST.set('qs',S)}
+  if(!q.t){it.rec=1;return}
+  const T=ST.get('temas',{});const tk=q.b+'.'+q.t;T[tk]=T[tk]||{c:0,w:0};ok?T[tk].c++:T[tk].w++;ST.set('temas',T);
+  it.rec=1;
+}
+function finishExam(){
+  clearInterval(TIMER);if(EX.done){go('result');return}
+  EX.done=true;EX.endAt=Date.now();
+  EX.all.forEach((it,i)=>{if(!it.rec)recordOne(i)});
+  // puntuación por parte
+  EX.res=EX.parts.map((p,pi)=>{let c=0,w=0,b=0;EX.all.forEach((it,i)=>{if(it.pi!==pi)return;const a=EX.ans[i];if(a===undefined)b++;else if(a===it.q.a)c++;else w++});const net=c-w/3;const max=p.max||50;return {name:p.name,c,w,b,n:p.qs.length,net,score:Math.max(0,net/p.qs.length*max),max,min:p.min}});
+  const H=ST.get('hist',[]);
+  H.unshift({d:Date.now(),title:EX.title,mode:EX.mode,secs:Math.round((EX.endAt-EX.start)/1000),res:EX.res.map(r=>({n:r.name,c:r.c,w:r.w,b:r.b,t:r.n,s:+r.score.toFixed(2),m:r.max}))});
+  ST.set('hist',H.slice(0,200));
+  go('result');
+}
+function renderResult(){
+  const R=EX.res;const tot=R.reduce((s,r)=>s+r.score,0),max=R.reduce((s,r)=>s+r.max,0);
+  const c=R.reduce((s,r)=>s+r.c,0),w=R.reduce((s,r)=>s+r.w,0),b=R.reduce((s,r)=>s+r.b,0);
+  const secs=Math.round((EX.endAt-EX.start)/1000);
+  let h=`<h1>Resultado · ${esc(EX.title)}</h1><p class="lead">Tiempo empleado: ${Math.floor(secs/60)} min ${secs%60} s · Cada error resta 1/3 de acierto; las preguntas en blanco no penalizan.</p>`;
+  h+=`<div class="score"><div class="stat"><div class="v">${tot.toFixed(2)}<span style="font-size:15px;color:var(--mute)"> / ${max}</span></div><div class="k">Nota</div></div><div class="stat"><div class="v ok">${c}</div><div class="k">Aciertos</div></div><div class="stat"><div class="v ko">${w}</div><div class="k">Errores</div></div><div class="stat"><div class="v">${b}</div><div class="k">En blanco</div></div><div class="stat"><div class="v">${(c-w/3).toFixed(2)}</div><div class="k">Netas (A − E/3)</div></div></div>`;
+  if(EX.mode==='sim'||EX.mode==='oficial'){
+    const pass=R.every(r=>r.min==null||r.score>=r.min);
+    h+=`<div class="verdict ${pass?'ok':'ko'}">${pass?'✔ Superarías el mínimo orientativo de cada parte (25 de 50).':'✘ No alcanzas el mínimo orientativo de 25 sobre 50 en alguna parte.'} <span style="font-weight:400">La nota de corte real la fija cada año la Comisión Permanente de Selección.</span></div>`;
+  }
+  if(R.length>1){h+=`<table class="t"><tr><th>Parte</th><th>Aciertos</th><th>Errores</th><th>Blanco</th><th>Nota</th></tr>${R.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.c}/${r.n}</td><td>${r.w}</td><td>${r.b}</td><td><b>${r.score.toFixed(2)}</b> / ${r.max}</td></tr>`).join('')}</table>`}
+  // por bloque/tema
+  const agg={};EX.all.forEach((it,i)=>{const q=it.q;if(!q.b||!q.t)return;const k=q.b+'.'+q.t;agg[k]=agg[k]||{c:0,n:0};agg[k].n++;if(EX.ans[i]===q.a)agg[k].c++});
+  const keys=Object.keys(agg).sort((a,b)=>{const[x1,y1]=a.split('.').map(Number),[x2,y2]=b.split('.').map(Number);return x1-x2||y1-y2});
+  if(keys.length){h+=`<h2>Por tema</h2><table class="t"><tr><th>Tema</th><th>Aciertos</th><th style="width:35%"></th></tr>${keys.map(k=>{const[b,t]=k.split('.');const a=agg[k];const p=a.c/a.n*100;return `<tr><td>B-${ROMAN[b]} T${t} · ${esc((TEMARIO[b]?.t[t])||'')}</td><td>${a.c}/${a.n}</td><td><div class="bar"><i style="width:${p}%;background:${p>=60?'var(--ok)':p>=40?'var(--warn)':'var(--ko)'}"></i></div></td></tr>`}).join('')}</table>`}
+  h+=`<div class="row" style="margin-top:18px"><button class="btn" onclick="EX.cur=0;go('exam')">Revisar respuestas</button><button class="btn sec" onclick="reviewWrong()">Repetir solo los fallos</button><button class="btn ghost" onclick="go('home')">Volver al inicio</button></div>`;
+  $('#app').innerHTML=h;
+}
+function reviewWrong(){
+  const qs=EX.all.filter((it,i)=>EX.ans[i]!==it.q.a).map(it=>it.q);
+  if(!qs.length){toast('¡No hay fallos que repasar!');return}
+  startExam({title:'Repaso de fallos',mode:'test',instant:true,parts:[{name:'Repaso',qs:shuffle(qs),max:10}]});
+}
+// ---------- construcción de exámenes ----------
+function pickFrom(pool,n){return shuffle(pool).slice(0,n)}
+function poolBy(b,temas){return D.q.filter(q=>q.b===b&&(!temas||temas.includes(q.t)))}
+function buildSimulacro(supBloque){
+  let qs=[];
+  for(const b of [1,2,3,4]){
+    let n=MIX[b];
+    if(b===4){const g=2;for(let k=0;k<g;k++)qs.push(genSubnet());n-=g}
+    if(b===2){qs.push(genBase());n-=1}
+    // repartir entre temas del bloque para cubrir el temario
+    const temas=Object.keys(TEMARIO[b].t).map(Number);const per={};temas.forEach(t=>per[t]=0);
+    for(let k=0;k<n;k++)per[temas[k%temas.length]]++;
+    const sel=[];const shT=shuffle(temas);
+    // reasignación aleatoria para que no siempre sea igual
+    let extra=[];
+    for(const t of temas){const p=pickFrom(poolBy(b,[t]),per[t]);sel.push(...p);if(p.length<per[t])extra.push(per[t]-p.length)}
+    const missing=extra.reduce((a,b)=>a+b,0);
+    if(missing){const used=new Set(sel.map(q=>q.id));sel.push(...pickFrom(poolBy(b).filter(q=>!used.has(q.id)),missing))}
+    qs.push(...sel);
+  }
+  qs=shuffle(qs).slice(0,80);
+  const sups=D.sup.filter(s=>s.b===supBloque);const sup=sups[rnd(sups.length)];
+  const sqs=sup.qs.map(x=>({...x,b:supBloque,t:x.t||0,s:x.s||'Supuesto práctico'}));
+  startExam({title:'Simulacro TAI',mode:'sim',minutes:120,parts:[{name:'Primera parte',qs,max:50,min:25},{name:`Supuesto Bloque ${ROMAN[supBloque]}`,qs:sqs.slice(0,20),sup,max:50,min:25}]});
+}
+function buildTest(){
+  const sel=[...document.querySelectorAll('input[name=tema]:checked')].map(x=>x.value);
+  if(!sel.length){toast('Elige al menos un tema');return}
+  const n=+$('#nq').value||20, modo=$('#modo').value, time=+$('#tmin').value||0, gen=$('#gen')?.checked;
+  let pool=D.q.filter(q=>sel.includes(q.b+'.'+q.t));
+  if($('#onlyoff')?.checked)pool=pool.filter(q=>q.off);
+  if($('#onlynew')?.checked){const S=ST.get('qs',{});pool=pool.filter(q=>!S[q.id])}
+  let qs=pickFrom(pool,n);
+  if(gen){const g=Math.max(1,Math.round(n*.2));if(sel.includes('4.7'))for(let k=0;k<g;k++)qs.push(genSubnet());if(sel.includes('2.1'))for(let k=0;k<g;k++)qs.push(genBase());qs=shuffle(qs).slice(0,Math.max(n,qs.length))}
+  if(!qs.length){toast('No hay preguntas con esos filtros');return}
+  ST.set('lastTemas',sel);
+  startExam({title:sel.length===1?`Test B-${ROMAN[sel[0].split('.')[0]]} T${sel[0].split('.')[1]}`:'Test por temas',mode:'test',instant:modo==='inst',minutes:time||0,parts:[{name:'Test',qs,max:10}]});
+}
+function buildRepasoFallos(){
+  const S=ST.get('qs',{});const qs=Object.entries(S).filter(([k,v])=>v.l===0&&byId[k]).map(([k])=>byId[k]);
+  if(!qs.length){toast('Aún no tienes preguntas falladas guardadas');return}
+  startExam({title:'Repaso de mis fallos',mode:'test',instant:true,parts:[{name:'Fallos',qs:pickFrom(qs,40),max:10}]});
+}
+function buildSupuesto(i){const sup=D.sup[i];startExam({title:'Supuesto: '+sup.title,mode:'test',minutes:30,parts:[{name:`Supuesto Bloque ${ROMAN[sup.b]}`,qs:sup.qs.map(x=>({...x,b:sup.b,t:x.t||0})),sup,max:50,min:25}]})}
+function buildGen(kind){const qs=[];for(let k=0;k<20;k++)qs.push(kind==='sub'?genSubnet():genBase());startExam({title:kind==='sub'?'Entrenador de subnetting':'Conversión entre bases',mode:'test',instant:true,parts:[{name:'Práctica',qs,max:10}]})}
+function buildOficial(i,sup){
+  const ex=D.ex[i];
+  const mk=p=>({name:p.name,qs:p.qs.map(q=>({...q,off:1})),sup:p.sup,max:50,min:25});
+  const parts=[mk(ex.parts[0])];
+  if(sup)parts.push(mk(ex.parts[sup]));
+  startExam({title:ex.title+(sup?'':' · 1ª parte'),mode:sup?'oficial':'test',minutes:sup?120:80,parts});
+}
+// ---------- vistas ----------
+function viewHome(){
+  const H=ST.get('hist',[]);const S=ST.get('qs',{});const seen=Object.keys(S).length;
+  const sims=H.filter(h=>h.mode==='sim'||h.mode==='oficial');const last=sims[0];
+  const cnt=b=>D.q.filter(q=>q.b===b).length;
+  let h=`<h1>Prepara el examen TAI</h1><p class="lead">${D.q.length} preguntas del temario 2027 (incluidas ${D.q.filter(q=>q.off).length} de exámenes oficiales TAI anteriores), ${D.sup.length} supuestos prácticos y generadores ilimitados de subnetting y conversión de bases.</p>`;
+  h+=`<div class="grid">
+  <button class="tile hero" onclick="go('simcfg')"><span class="ic">⏱️</span><h3>Simulacro completo del examen</h3><p>80 preguntas de todo el temario + supuesto práctico de 20 (Bloque III o IV) · 120 minutos · error −1/3 · nota sobre 100 como en el ejercicio único.</p><div>${last?`<span class="pill">Último: ${last.res.reduce((s,r)=>s+r.s,0).toFixed(1)} / 100</span>`:''}<span class="pill">${sims.length} simulacros hechos</span></div></button>
+  <button class="tile" onclick="go('temas')"><span class="ic">📚</span><h3>Test por bloques y temas</h3><p>Elige temas, número de preguntas y corrección al momento o al final.</p></button>
+  <button class="tile" onclick="go('oficiales')"><span class="ic">🏛️</span><h3>Exámenes oficiales</h3><p>${D.ex.length?'Los '+D.ex.length+' últimos exámenes del INAP (2023, 2024 y 2026) con su plantilla definitiva.':'Preguntas de convocatorias TAI anteriores.'}</p></button>
+  <button class="tile" onclick="go('supuestos')"><span class="ic">🧩</span><h3>Supuestos prácticos</h3><p>Casos de Bloque III (desarrollo) y Bloque IV (sistemas) de 20 preguntas.</p></button>
+  <button class="tile" onclick="buildRepasoFallos()"><span class="ic">🔁</span><h3>Repasar mis fallos</h3><p>Las preguntas que fallaste la última vez que salieron.</p></button>
+  <button class="tile" onclick="buildGen('sub')"><span class="ic">🌐</span><h3>Entrenador de subnetting</h3><p>Red, broadcast, máscaras, rangos y nº de hosts. Infinito.</p></button>
+  <button class="tile" onclick="buildGen('base')"><span class="ic">🔢</span><h3>Conversión entre bases</h3><p>Binario, octal, decimal y hexadecimal.</p></button>
+  </div>`;
+  h+=`<h2>Contenido del banco</h2><div class="grid">${[1,2,3,4].map(b=>`<div class="card"><b>Bloque ${ROMAN[b]}</b><div class="muted">${esc(TEMARIO[b].n)}</div><div style="font-size:24px;font-weight:800;margin-top:6px">${cnt(b)}</div><div class="muted">preguntas</div></div>`).join('')}</div>`;
+  h+=`<p class="muted" style="margin-top:14px">Has visto ${seen} preguntas distintas.</p>`;
+  $('#app').innerHTML=h;
+}
+function viewSimCfg(){
+  $('#app').innerHTML=`<h1>Simulacro completo</h1><p class="lead">Reproduce el ejercicio único de ingreso libre (convocatoria de 22/12/2025): primera parte de 80 preguntas sobre todo el programa y segunda parte con un supuesto práctico de 20 preguntas, a elegir entre Bloque III y Bloque IV. Duración total: 120 minutos. Cada parte se califica de 0 a 50; cada error resta un tercio de acierto.</p>
+  <div class="grid"><button class="tile" onclick="buildSimulacro(3)"><span class="ic">💻</span><h3>Supuesto de Bloque III</h3><p>Desarrollo de sistemas: modelado, SQL, programación, web…</p></button><button class="tile" onclick="buildSimulacro(4)"><span class="ic">🖧</span><h3>Supuesto de Bloque IV</h3><p>Sistemas y comunicaciones: redes, subnetting, administración…</p></button></div>
+  <p class="muted" style="margin-top:14px">Reparto de la primera parte: Bloque I ${MIX[1]}, Bloque II ${MIX[2]}, Bloque III ${MIX[3]}, Bloque IV ${MIX[4]} preguntas, repartidas entre todos los temas.</p>`;
+}
+function viewTemas(){
+  const last=ST.get('lastTemas',[]);const T=ST.get('temas',{});
+  let h=`<h1>Test por bloques y temas</h1><p class="lead">Marca los temas que quieras practicar.</p>`;
+  for(const b of [1,2,3,4]){
+    h+=`<details class="blk" ${b===1?'open':''}><summary><span>Bloque ${ROMAN[b]}. ${esc(TEMARIO[b].n)}</span><span><button class="btn ghost" style="padding:3px 10px;font-size:13px" onclick="event.preventDefault();toggleBlock(${b})">Todo el bloque</button></span></summary><div class="body">`;
+    for(const t in TEMARIO[b].t){const k=b+'.'+t;const n=D.q.filter(q=>q.b===b&&q.t==t).length;const st=T[k];const pct=st?Math.round(st.c/(st.c+st.w)*100):null;
+      h+=`<label class="chk"><input type="checkbox" name="tema" value="${k}" ${last.includes(k)?'checked':''}><span><b>Tema ${t}.</b> ${esc(TEMARIO[b].t[t])} <span class="muted">· ${n} preg.${pct!==null?` · ${pct}% aciertos`:''}${k==='4.7'?' · + subnetting':''}${k==='2.1'?' · + bases':''}</span></span></label>`}
+    h+=`</div></details>`;
+  }
+  h+=`<div class="card"><div class="row"><label>Preguntas <input id="nq" type="number" min="5" max="200" value="25" style="width:80px"></label>
+  <label>Corrección <select id="modo"><option value="inst">Al momento (modo estudio)</option><option value="end">Al final (modo examen)</option></select></label>
+  <label>Tiempo <select id="tmin"><option value="0">Sin límite</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></label></div>
+  <div class="row" style="margin-top:10px"><label class="chk"><input type="checkbox" id="gen" checked> Incluir preguntas generadas (subnetting/bases)</label><label class="chk"><input type="checkbox" id="onlyoff"> Solo preguntas de exámenes oficiales TAI</label><label class="chk"><input type="checkbox" id="onlynew"> Solo preguntas que no he visto</label></div>
+  <div class="row" style="margin-top:10px"><button class="btn" onclick="buildTest()">Empezar test</button><button class="btn ghost" onclick="document.querySelectorAll('input[name=tema]').forEach(x=>x.checked=false)">Desmarcar todo</button></div></div>`;
+  $('#app').innerHTML=h;
+}
+function toggleBlock(b){const xs=[...document.querySelectorAll(`input[name=tema][value^="${b}."]`)];const all=xs.every(x=>x.checked);xs.forEach(x=>x.checked=!all)}
+function viewSupuestos(){
+  $('#app').innerHTML=`<h1>Supuestos prácticos</h1><p class="lead">Segunda parte del ejercicio: un caso práctico con 20 preguntas. 30 minutos orientativos.</p><div class="grid">${D.sup.map((s,i)=>`<button class="tile" onclick="buildSupuesto(${i})"><span class="ic">${s.off?'🏛️':(s.b===3?'💻':'🖧')}</span><h3>${esc(s.title)}</h3><p>Bloque ${ROMAN[s.b]} · ${s.qs.length} preguntas${s.off?' · examen oficial INAP':' · caso de práctica'}</p></button>`).join('')}</div>`;
+}
+function viewOficiales(){
+  const off=D.q.filter(q=>q.off);
+  let h=`<h1>Exámenes oficiales</h1><p class="lead">Cuestionarios publicados por el INAP para el ingreso libre en el Cuerpo de Técnicos Auxiliares de Informática, corregidos con la plantilla definitiva.</p>`;
+  if(D.ex.length){h+=`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${D.ex.map((e,i)=>{const H=ST.get('hist',[]).filter(x=>x.title.startsWith(e.title));return `<div class="card"><div style="font-size:24px">🏛️</div><h3 style="margin:4px 0">${esc(e.title)}</h3><p class="muted" style="margin:0 0 10px">80 preguntas + supuesto de 20 · 120 min · ${esc(e.note||'')}${H.length?` · Mejor nota: ${Math.max(...H.map(x=>x.res.reduce((a,r)=>a+r.s,0))).toFixed(1)}`:''}</p><div class="row"><button class="btn" onclick="buildOficial(${i},1)">Supuesto B-III</button><button class="btn" onclick="buildOficial(${i},2)">Supuesto B-IV</button><button class="btn ghost" onclick="buildOficial(${i},0)">Solo 1ª parte</button></div></div>`}).join('')}</div>`}
+  else h+=`<div class="card">Los cuestionarios oficiales completos se añadirán en cuanto estén cargados.</div>`;
+  h+=`<h2>Preguntas sueltas de convocatorias TAI anteriores</h2><div class="card"><p>${off.length} preguntas de exámenes TAI: las de los cuestionarios oficiales de arriba y las de convocatorias anteriores (2007-2017) que venían en tus tests de preparación.</p><button class="btn" onclick="startExam({title:'Preguntas oficiales TAI',mode:'test',instant:true,parts:[{name:'Oficiales',qs:shuffle(D.q.filter(q=>q.off)),max:10}]})">Practicarlas</button></div>`;
+  $('#app').innerHTML=h;
+}
+function viewStats(){
+  const H=ST.get('hist',[]),T=ST.get('temas',{}),S=ST.get('qs',{});
+  let h=`<h1>Mi progreso</h1><p class="lead">Se guarda solo en este navegador.</p>`;
+  const sims=H.filter(x=>x.mode==='sim'||x.mode==='oficial');
+  h+=`<div class="score"><div class="stat"><div class="v">${H.length}</div><div class="k">Tests hechos</div></div><div class="stat"><div class="v">${sims.length}</div><div class="k">Simulacros</div></div><div class="stat"><div class="v">${Object.keys(S).length}</div><div class="k">Preguntas vistas</div></div><div class="stat"><div class="v">${sims.length?(sims.slice(0,5).reduce((s,x)=>s+x.res.reduce((a,r)=>a+r.s,0),0)/Math.min(5,sims.length)).toFixed(1):'–'}</div><div class="k">Media últimos 5 simulacros</div></div></div>`;
+  h+=`<h2>Aciertos por tema</h2><table class="t"><tr><th>Tema</th><th>Respondidas</th><th>% aciertos</th><th style="width:30%"></th></tr>`;
+  for(const b of [1,2,3,4])for(const t in TEMARIO[b].t){const st=T[b+'.'+t];const n=st?st.c+st.w:0;const p=n?st.c/n*100:0;h+=`<tr><td>B-${ROMAN[b]} T${t} · ${esc(TEMARIO[b].t[t])}</td><td>${n}</td><td>${n?p.toFixed(0)+'%':'–'}</td><td>${n?`<div class="bar"><i style="width:${p}%;background:${p>=60?'var(--ok)':p>=40?'var(--warn)':'var(--ko)'}"></i></div>`:''}</td></tr>`}
+  h+=`</table><h2>Historial</h2>`;
+  if(!H.length)h+=`<p class="muted">Todavía no has hecho ningún test.</p>`;
+  else h+=`<table class="t"><tr><th>Fecha</th><th>Test</th><th>A/E/B</th><th>Nota</th></tr>${H.slice(0,50).map(x=>{const c=x.res.reduce((s,r)=>s+r.c,0),w=x.res.reduce((s,r)=>s+r.w,0),b=x.res.reduce((s,r)=>s+r.b,0),s=x.res.reduce((a,r)=>a+r.s,0),m=x.res.reduce((a,r)=>a+r.m,0);return `<tr><td>${new Date(x.d).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(x.title)}</td><td>${c}/${w}/${b}</td><td><b>${s.toFixed(2)}</b> / ${m}</td></tr>`}).join('')}</table>`;
+  h+=`<div class="row" style="margin-top:18px"><button class="btn warn" onclick="if(confirmReset())go('stats')">Borrar mi progreso</button></div>`;
+  $('#app').innerHTML=h;
+}
+let resetArmed=0;
+function confirmReset(){if(Date.now()-resetArmed<4000){['qs','temas','hist','lastTemas'].forEach(k=>{try{localStorage.removeItem('tai_'+k)}catch(e){}});toast('Progreso borrado');return true}resetArmed=Date.now();toast('Pulsa otra vez para confirmar');return false}
+// ---------- router ----------
+let VIEW='home';
+function go(v){
+  if(VIEW==='exam'&&v!=='exam'&&v!=='result'&&EX&&!EX.done){if(!confirmLeave())return}
+  VIEW=v;document.querySelectorAll('#topnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  ({home:viewHome,temas:viewTemas,oficiales:viewOficiales,stats:viewStats,simcfg:viewSimCfg,supuestos:viewSupuestos,exam:renderExam,result:renderResult})[v]();
+  window.scrollTo({top:0});
+}
+let leaveArmed=0;
+function confirmLeave(){if(Date.now()-leaveArmed<4000){clearInterval(TIMER);EX=null;return true}leaveArmed=Date.now();toast('Tienes un examen en curso. Pulsa otra vez para abandonarlo.');return false}
+document.addEventListener('keydown',e=>{
+  if(VIEW!=='exam'||!EX||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const k=e.key.toLowerCase();
+  if('abcd'.includes(k)&&k.length===1){const i='abcd'.indexOf(k);if(i<EX.all[EX.cur].q.o.length)pick(i)}
+  else if(e.key==='ArrowRight')move(1);else if(e.key==='ArrowLeft')move(-1);else if(k==='m'&&!EX.done)toggleFlag();
+});
+window.addEventListener('beforeunload',e=>{if(EX&&!EX.done&&VIEW==='exam'){e.preventDefault();e.returnValue=''}});
+go('home');
+</script>
+</body>
+</html>
