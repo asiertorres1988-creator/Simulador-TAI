@@ -18,10 +18,10 @@ button{font:inherit;cursor:pointer}
 a{color:var(--brand2)}
 header.top{background:var(--brand);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .top .in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px 18px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px;cursor:pointer;user-select:none}
+.logo{white-space:nowrap;display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px;cursor:pointer;user-select:none}
 .logo b{background:var(--gold);color:var(--brand);border-radius:8px;padding:2px 7px;font-size:14px}
 .top nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
-.top nav button{background:transparent;border:0;color:#dfe8f5;padding:7px 11px;border-radius:8px;font-size:14px}
+.top nav button{background:transparent;border:0;color:#dfe8f5;padding:7px 9px;white-space:nowrap;border-radius:8px;font-size:14px}
 .top nav button:hover,.top nav button.on{background:rgba(255,255,255,.12);color:#fff}
 main{max-width:1080px;margin:0 auto;padding:22px 18px 80px}
 h1{font-size:26px;margin:4px 0 6px}
@@ -124,16 +124,17 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:30px 10px}
     <button data-v="temas" onclick="go('temas')">Test por temas</button>
     <button data-v="oficiales" onclick="go('oficiales')">Exámenes oficiales</button>
     <button data-v="stats" onclick="go('stats')">Mi progreso</button>
+    <button data-v="admin" id="navAdmin" onclick="go('admin')" style="display:none">Administración</button>
+    <button id="navUser" onclick="logout()" title="Cerrar sesión" style="display:none"></button>
   </nav>
 </div></header>
 <main id="app"></main>
-<footer>Simulador TAI · Temario de 34 temas de la convocatoria publicada en el BOE de 26/11/2026 (BOE-A-2026-24839) · Ejercicio único: 80 preguntas + supuesto práctico de 20 (Bloques II y III o II y IV), 120 minutos, cada error resta 1/3.<br>Preguntas de exámenes oficiales del INAP (dominio público, art. 13 TRLPI), tests de preparación y banco propio. Tus resultados se guardan solo en este navegador.</footer>
+<footer>Simulador TAI · Temario de 34 temas de la convocatoria publicada en el BOE de 26/11/2026 (BOE-A-2026-24839) · Ejercicio único: 80 preguntas + supuesto práctico de 20 (Bloques II y III o II y IV), 120 minutos, cada error resta 1/3.<br>Preguntas de exámenes oficiales del INAP (dominio público, art. 13 TRLPI), tests de preparación y banco propio. Cada usuario tiene su propio progreso, guardado en el navegador donde practica.</footer>
 <div class="toast" id="toast"></div>
-<script src="data.js"></script>
+<script src="users.js"></script>
 <script>
 "use strict";
-const D = window.TAI_DATA;
-D.ex.sort((a,b)=>(+b.year)-(+a.year));
+let D = null;
 const TEMARIO = {
  1:{n:'Organización del Estado y Administración electrónica',t:{1:'Constitución Española. Derechos y deberes. La Corona',2:'Cortes Generales. Tribunal Constitucional. Defensor del Pueblo',3:'El Gobierno. Relaciones Gobierno-Cortes',4:'TREBEP. Ley 19/2013 de transparencia. Agenda 2030',5:'Igualdad, violencia de género, LGTBI, discapacidad y dependencia',6:'Sociedad de la información. Identidad y firma electrónica. DNIe',7:'Protección de datos. Derechos digitales. Reglamento de IA',8:'Administración electrónica. ENS, ENI, CCN-STIC 800, NTI',9:'Sedes electrónicas, identificación y servicios comunes'}},
  2:{n:'Tecnología básica',t:{1:'Informática básica. Representación de la información. Arquitectura',2:'Periféricos, impresión, almacenamiento, videoconferencia',3:'Estructuras de datos, ficheros, algoritmos y formatos',4:'Sistemas operativos: Windows, Unix/Linux y móviles',5:'SGBD relacionales, orientados a objetos y NoSQL',6:'Inteligencia artificial. Business Intelligence. OLTP y OLAP'}},
@@ -148,9 +149,10 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const rnd=n=>Math.random()*n|0;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
 // ---------- storage ----------
-const ST={get(k,d){try{const v=localStorage.getItem('tai_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('tai_'+k,JSON.stringify(v))}catch(e){}}};
-D.q.forEach((q,i)=>{q.id='q'+i});
-const byId=Object.fromEntries(D.q.map(q=>[q.id,q]));
+let CUR=null; // usuario conectado
+const pfx=()=>'tai_'+(CUR?CUR.u+'_':'');
+const ST={get(k,d){try{const v=localStorage.getItem(pfx()+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(pfx()+k,JSON.stringify(v))}catch(e){}}};
+let byId={};
 function qkey(q){return q.id||('g:'+q.q)}
 // ---------- generadores ----------
 function ip2n(a){return a.split('.').reduce((s,x)=>s*256+ +x,0)}
@@ -489,13 +491,14 @@ function viewStats(){
   $('#app').innerHTML=h;
 }
 let resetArmed=0;
-function confirmReset(){if(Date.now()-resetArmed<4000){['qs','temas','hist','lastTemas'].forEach(k=>{try{localStorage.removeItem('tai_'+k)}catch(e){}});toast('Progreso borrado');return true}resetArmed=Date.now();toast('Pulsa otra vez para confirmar');return false}
+function confirmReset(){if(Date.now()-resetArmed<4000){['qs','temas','hist','lastTemas'].forEach(k=>{try{localStorage.removeItem(pfx()+k)}catch(e){}});toast('Progreso borrado');return true}resetArmed=Date.now();toast('Pulsa otra vez para confirmar');return false}
 // ---------- router ----------
 let VIEW='home';
 function go(v){
+  if(!CUR||!D){if(v!=='login'){viewLogin();return}}
   if(VIEW==='exam'&&v!=='exam'&&v!=='result'&&EX&&!EX.done){if(!confirmLeave())return}
   VIEW=v;document.querySelectorAll('#topnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  ({c2027:viewC2027,home:viewHome,temas:viewTemas,oficiales:viewOficiales,stats:viewStats,simcfg:viewSimCfg,supuestos:viewSupuestos,exam:renderExam,result:renderResult})[v]();
+  ({admin:viewAdmin,login:viewLogin,c2027:viewC2027,home:viewHome,temas:viewTemas,oficiales:viewOficiales,stats:viewStats,simcfg:viewSimCfg,supuestos:viewSupuestos,exam:renderExam,result:renderResult})[v]();
   window.scrollTo({top:0});
 }
 let leaveArmed=0;
@@ -507,7 +510,117 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowRight')move(1);else if(e.key==='ArrowLeft')move(-1);else if(k==='m'&&!EX.done)toggleFlag();
 });
 window.addEventListener('beforeunload',e=>{if(EX&&!EX.done&&VIEW==='exam'){e.preventDefault();e.returnValue=''}});
-go('home');
+// ---------- usuarios ----------
+const REPO='asiertorres1988-creator/Simulador-TAI';
+let UDB=JSON.parse(JSON.stringify(window.TAI_USERS||{v:1,iter:150000,users:[]}));
+let UDIRTY=false;
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pbk(pw,salt,it){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:it||UDB.iter||150000,hash:'SHA-256'},k,256))}
+function newSalt(){return hex(crypto.getRandomValues(new Uint8Array(16)))}
+function sessGet(){try{return JSON.parse(sessionStorage.getItem('tai_sess')||localStorage.getItem('tai_sess')||'null')}catch(e){return null}}
+function sessSet(o,remember){try{sessionStorage.setItem('tai_sess',JSON.stringify(o));if(remember)localStorage.setItem('tai_sess',JSON.stringify(o));else localStorage.removeItem('tai_sess')}catch(e){}}
+function sessClear(){try{sessionStorage.removeItem('tai_sess');localStorage.removeItem('tai_sess')}catch(e){}}
+function setChrome(){
+  const on=!!CUR;document.querySelectorAll('#topnav button').forEach(b=>b.style.display=on?'':'none');
+  $('#navAdmin').style.display=on&&CUR.r==='admin'?'':'none';
+  const nu=$('#navUser');if(on){nu.style.display='';nu.textContent='👤 '+(CUR.n||CUR.u)+' · Salir'}
+}
+function loadData(cb){
+  if(D){cb();return}
+  const sc=document.createElement('script');sc.src='data.js?v='+(UDB.updated||'1');
+  sc.onload=()=>{D=window.TAI_DATA;D.ex.sort((a,b)=>(+b.year)-(+a.year));D.q.forEach((q,i)=>{q.id='q'+i});byId=Object.fromEntries(D.q.map(q=>[q.id,q]));cb()};
+  sc.onerror=()=>toast('No se pudo cargar el banco de preguntas');document.head.appendChild(sc);
+}
+function enter(u){
+  CUR=u;
+  // migrar el progreso anterior (sin usuario) a la cuenta de administrador
+  if(u.r==='admin'){try{['qs','temas','hist','lastTemas'].forEach(k=>{const old=localStorage.getItem('tai_'+k);if(old&&!localStorage.getItem(pfx()+k)){localStorage.setItem(pfx()+k,old)}})}catch(e){}}
+  setChrome();loadData(()=>{VIEW='';go('home')});
+}
+function viewLogin(){
+  setChrome();VIEW='login';
+  $('#app').innerHTML=`<div class="card" style="max-width:400px;margin:40px auto">
+  <div style="text-align:center;margin-bottom:10px"><span class="logo" style="justify-content:center;color:var(--brand);font-size:20px"><b>TAI</b> Simulador de examen</span></div>
+  <h2 style="margin:10px 0 14px;text-align:center">Iniciar sesión</h2>
+  <form onsubmit="event.preventDefault();doLogin()">
+  <label class="muted">Usuario</label><input id="lu" autocomplete="username" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;margin:4px 0 12px" autofocus>
+  <label class="muted">Contraseña</label><input id="lp" type="password" autocomplete="current-password" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;margin:4px 0 12px">
+  <label class="chk" style="padding:0 0 12px"><input type="checkbox" id="lr" checked> Mantener la sesión en este dispositivo</label>
+  <button class="btn" style="width:100%" id="lb">Entrar</button>
+  <p id="lerr" style="color:var(--ko);min-height:22px;margin:10px 0 0;font-size:14px;text-align:center"></p></form>
+  <p class="muted" style="text-align:center;margin:6px 0 0">¿No tienes usuario? Pídeselo al administrador.</p></div>`;
+}
+let loginFails=0;
+async function doLogin(){
+  const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,b=$('#lb');
+  if(!u||!p){$('#lerr').textContent='Escribe usuario y contraseña';return}
+  b.disabled=true;b.textContent='Comprobando…';
+  await new Promise(r=>setTimeout(r,Math.min(4000,loginFails*600)));
+  const rec=UDB.users.find(x=>x.u===u);
+  let ok=false;if(rec&&rec.a){ok=(await pbk(p,rec.s))===rec.h}
+  b.disabled=false;b.textContent='Entrar';
+  if(rec&&!rec.a){$('#lerr').textContent='Este usuario está desactivado';return}
+  if(rec&&rec.exp&&new Date(rec.exp+'T23:59:59')<new Date()){$('#lerr').textContent='El acceso de este usuario ha caducado';return}
+  if(!ok){loginFails++;$('#lerr').textContent='Usuario o contraseña incorrectos';$('#lp').value='';return}
+  loginFails=0;sessSet({u:rec.u,h:rec.h},$('#lr').checked);enter(rec);
+}
+function logout(){if(EX&&!EX.done&&VIEW==='exam'&&!confirmLeave())return;sessClear();CUR=null;EX=null;viewLogin()}
+// ---------- administración ----------
+const inp=(id,ph,type='text',extra='')=>`<input id="${id}" type="${type}" placeholder="${ph}" ${extra} style="font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-width:0;flex:1 1 160px">`;
+function viewAdmin(){
+  if(!CUR||CUR.r!=='admin'){go('home');return}
+  const tok=(()=>{try{return localStorage.getItem('tai_ghtoken')||''}catch(e){return ''}})();
+  let h=`<h1>Administración de usuarios</h1><p class="lead">Crea las cuentas de las personas que pueden usar el simulador. Cada una tiene su propio progreso.</p>`;
+  if(UDIRTY)h+=`<div class="verdict" style="background:var(--warnbg);color:#7a5b00">Hay cambios sin publicar. Hasta que no los publiques, los nuevos usuarios no podrán entrar.<div class="row" style="margin-top:8px"><button class="btn" onclick="publishUsers()">Publicar cambios</button><button class="btn sec" onclick="downloadUsers()">Descargar users.js</button></div></div>`;
+  h+=`<div class="card"><h3 style="margin-top:0">Nuevo usuario</h3><div class="row">${inp('nu_u','Usuario (sin espacios)','text','autocomplete="off"')}${inp('nu_n','Nombre')}${inp('nu_p','Contraseña (mín. 6)','text','autocomplete="off"')}</div>
+  <div class="row" style="margin-top:10px"><label>Rol <select id="nu_r"><option value="user">Opositor</option><option value="admin">Administrador</option></select></label><label>Caduca <input type="date" id="nu_e" style="font:inherit;padding:7px;border:1px solid var(--line);border-radius:8px"></label><button class="btn" onclick="addUser()">Añadir usuario</button></div></div>`;
+  h+=`<h2>Usuarios (${UDB.users.length})</h2><table class="t"><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Caduca</th><th></th></tr>${UDB.users.map((x,i)=>`<tr><td><b>${esc(x.u)}</b></td><td>${esc(x.n||'')}</td><td>${x.r==='admin'?'Administrador':'Opositor'}</td><td>${x.a?'<span style="color:var(--ok)">Activo</span>':'<span style="color:var(--ko)">Desactivado</span>'}</td><td>${esc(x.exp||'—')}</td><td><div class="row" style="gap:6px">
+   <button class="btn ghost" style="padding:4px 10px;font-size:13px" onclick="pwUser(${i})">Contraseña</button>
+   ${x.u!==CUR.u?`<button class="btn ghost" style="padding:4px 10px;font-size:13px" onclick="togUser(${i})">${x.a?'Desactivar':'Activar'}</button><button class="btn ghost" style="padding:4px 10px;font-size:13px;color:var(--ko)" onclick="delUser(${i})">Eliminar</button>`:''}</div>
+   <div id="pw${i}" style="display:none;margin-top:6px" class="row">${inp('pwv'+i,'Nueva contraseña')}<button class="btn" style="padding:6px 12px" onclick="setPw(${i})">Guardar</button></div></td></tr>`).join('')}</table>`;
+  h+=`<h2>Publicación</h2><div class="card"><p style="margin-top:0">Los usuarios se guardan en el fichero <span class="kbd">users.js</span> del repositorio. Para publicar los cambios con un clic, pega aquí un token de GitHub (fine-grained, con permiso <i>Contents: Read and write</i> solo sobre el repositorio Simulador-TAI). Se guarda únicamente en este navegador.</p>
+  <div class="row">${inp('ghtok',tok?'Token guardado (••••'+tok.slice(-4)+')':'github_pat_…','password')}<button class="btn sec" onclick="saveTok()">Guardar token</button>${tok?`<button class="btn ghost" onclick="saveTok(true)">Borrar token</button>`:''}</div>
+  <p class="muted">Sin token: pulsa «Descargar users.js» y súbelo al repositorio en GitHub (Add file → Upload files). La web se actualiza en 1-2 minutos.</p>
+  <div class="row"><button class="btn" onclick="publishUsers()" ${UDIRTY?'':'disabled'}>Publicar cambios</button><button class="btn sec" onclick="downloadUsers()">Descargar users.js</button></div><p id="pubmsg" class="muted"></p></div>`;
+  h+=`<p class="muted">Importante: es una protección sencilla para controlar quién entra al simulador. Las contraseñas se guardan cifradas (PBKDF2), pero el contenido está en un repositorio público de GitHub.</p>`;
+  $('#app').innerHTML=h;
+}
+async function addUser(){
+  const u=$('#nu_u').value.trim().toLowerCase(),n=$('#nu_n').value.trim(),p=$('#nu_p').value,r=$('#nu_r').value,e=$('#nu_e').value;
+  if(!/^[a-z0-9._-]{3,30}$/.test(u)){toast('Usuario: 3-30 caracteres, letras, números, punto o guion');return}
+  if(UDB.users.some(x=>x.u===u)){toast('Ese usuario ya existe');return}
+  if(p.length<6){toast('La contraseña debe tener al menos 6 caracteres');return}
+  const s=newSalt();UDB.users.push({u,n:n||u,r,s,h:await pbk(p,s),a:1,c:new Date().toISOString().slice(0,10),...(e?{exp:e}:{})});
+  UDIRTY=true;toast('Usuario creado. Publica los cambios para activarlo.');viewAdmin();
+}
+function pwUser(i){const el=$('#pw'+i);el.style.display=el.style.display==='none'?'flex':'none'}
+async function setPw(i){const p=$('#pwv'+i).value;if(p.length<6){toast('Mínimo 6 caracteres');return}const x=UDB.users[i];x.s=newSalt();x.h=await pbk(p,x.s);UDIRTY=true;
+  if(x.u===CUR.u){CUR=x;const ss=sessGet();sessSet({u:x.u,h:x.h},!!(ss&&localStorage.getItem('tai_sess')))}
+  toast('Contraseña cambiada. Publica los cambios.');viewAdmin()}
+function togUser(i){UDB.users[i].a=UDB.users[i].a?0:1;UDIRTY=true;viewAdmin()}
+let delArmed=-1,delT=0;
+function delUser(i){if(delArmed===i&&Date.now()-delT<4000){UDB.users.splice(i,1);UDIRTY=true;delArmed=-1;viewAdmin();toast('Usuario eliminado. Publica los cambios.');return}delArmed=i;delT=Date.now();toast('Pulsa otra vez «Eliminar» para confirmar')}
+function saveTok(clear){try{if(clear)localStorage.removeItem('tai_ghtoken');else{const v=$('#ghtok').value.trim();if(!v){toast('Pega el token');return}localStorage.setItem('tai_ghtoken',v)}}catch(e){}toast(clear?'Token borrado':'Token guardado en este navegador');viewAdmin()}
+function usersFile(){UDB.updated=new Date().toISOString().slice(0,16).replace('T',' ');return 'window.TAI_USERS='+JSON.stringify(UDB,null,1)+';\n'}
+function downloadUsers(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([usersFile()],{type:'text/javascript'}));a.download='users.js';document.body.appendChild(a);a.click();a.remove()}
+async function publishUsers(){
+  let tok='';try{tok=localStorage.getItem('tai_ghtoken')||''}catch(e){}
+  if(!tok){toast('Guarda antes un token o descarga users.js');return}
+  const m=$('#pubmsg');if(m)m.textContent='Publicando…';
+  const api=`https://api.github.com/repos/${REPO}/contents/users.js`,H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+  try{
+    const g=await fetch(api+'?ref=main',{headers:H});const sha=g.ok?(await g.json()).sha:undefined;
+    const body=usersFile();const content=btoa(unescape(encodeURIComponent(body)));
+    const p=await fetch(api,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message:'Actualizar usuarios del simulador',content,sha,branch:'main'})});
+    if(!p.ok)throw new Error(p.status+' '+((await p.json()).message||''));
+    UDIRTY=false;viewAdmin();toast('Publicado. Los cambios estarán activos en 1-2 minutos.');
+  }catch(e){if(m)m.textContent='Error al publicar: '+e.message+'. Revisa el token o descarga users.js.';}
+}
+// ---------- arranque ----------
+(function boot(){
+  const ss=sessGet();const rec=ss&&UDB.users.find(x=>x.u===ss.u&&x.h===ss.h&&x.a&&!(x.exp&&new Date(x.exp+'T23:59:59')<new Date()));
+  if(rec)enter(rec);else{sessClear();viewLogin()}
+})();
 </script>
 </body>
 </html>
