@@ -120,13 +120,14 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:30px 10px}
   <div class="logo" onclick="go('home')"><b>TAI</b> <span class="lt">Simulador de examen</span></div>
   <nav id="topnav">
     <button data-v="home" onclick="go('home')">Inicio</button>
+    <button data-v="c2027" onclick="go('c2027')" style="color:var(--gold);font-weight:700">Convocatoria 2027</button>
     <button data-v="temas" onclick="go('temas')">Test por temas</button>
     <button data-v="oficiales" onclick="go('oficiales')">Exámenes oficiales</button>
     <button data-v="stats" onclick="go('stats')">Mi progreso</button>
   </nav>
 </div></header>
 <main id="app"></main>
-<footer>Simulador TAI · Programa del temario 2027 · Formato del ejercicio único (BOE 22/12/2025): 80 preguntas + supuesto práctico de 20, 120 minutos, cada error resta 1/3.<br>Preguntas de exámenes oficiales del INAP (dominio público, art. 13 TRLPI), tests de preparación y banco propio. Tus resultados se guardan solo en este navegador.</footer>
+<footer>Simulador TAI · Temario de 34 temas de la convocatoria publicada en el BOE de 26/11/2026 (BOE-A-2026-24839) · Ejercicio único: 80 preguntas + supuesto práctico de 20 (Bloques II y III o II y IV), 120 minutos, cada error resta 1/3.<br>Preguntas de exámenes oficiales del INAP (dominio público, art. 13 TRLPI), tests de preparación y banco propio. Tus resultados se guardan solo en este navegador.</footer>
 <div class="toast" id="toast"></div>
 <script src="data.js"></script>
 <script>
@@ -206,7 +207,7 @@ function renderExam(){
   const showRes=EX.done||(EX.instant&&answered(i));
   let h=`<div class="exambar"><strong>${esc(EX.title)}</strong>${EX.minutes?`<span class="timer" id="timer"></span>`:''}<div class="prog"><i style="width:${nAns/n*100}%"></i></div><span class="muted">${nAns}/${n} respondidas</span>${EX.done?`<button class="btn sec" onclick="go('result')">Ver resultado</button>`:`<button class="btn" onclick="confirmFinish()">Entregar</button>`}</div>`;
   if(part.sup&&(i===0||EX.all[i-1].pi!==it.pi||true)){
-    if(part.sup) h+=`<details class="supuesto" ${it.qi<1?'open':''}><summary><b>${esc(part.name)}${part.sup.title&&part.sup.title!==part.name?': '+esc(part.sup.title):''}</b> (pulsa para ${it.qi<1?'plegar':'ver'} el enunciado)</summary>${supBody(part.sup)}</details>`;
+    if(part.sup) h+=`<details class="supuesto" ${it.qi<1?'open':''}><summary><b>${esc(part.name)}${part.sup.title&&part.sup.title!==part.name?': '+esc(part.sup.title.replace(/^2027 · Bloques II y I+V? · /,'')):''}</b> (pulsa para ${it.qi<1?'plegar':'ver'} el enunciado)</summary>${supBody(part.sup)}</details>`;
   }
   const tag=q.b?`<span class="pill">Bloque ${ROMAN[q.b]}${q.t?' · Tema '+q.t:''}</span>`:'';
   h+=`<div class="qcard"><div class="qmeta"><span class="pill">${esc(part.name)} · ${it.qi+1}/${part.qs.length}</span>${tag}${q.off?'<span class="pill" style="background:#fff4cc;color:#7a5b00">Examen oficial TAI</span>':''}${q.s?`<span class="pill">${esc(q.s)}</span>`:''}<span style="margin-left:auto"></span>${EX.done?'':`<button class="flagbtn ${EX.flags[i]?'on':''}" onclick="toggleFlag()">${EX.flags[i]?'★ Marcada':'☆ Marcar'}</button>`}</div>
@@ -303,7 +304,7 @@ function buildSimulacro(supBloque){
     qs.push(...sel);
   }
   qs=shuffle(qs).slice(0,80);
-  const sups=D.sup.filter(s=>s.b===supBloque);const sup=sups[rnd(sups.length)];
+  const sups=D.sup.filter(s=>s.b===supBloque&&s.fmt!=='2027');const sup=sups[rnd(sups.length)];
   const sqs=sup.qs.map(x=>({...x,b:supBloque,t:x.t||0,s:x.s||'Supuesto práctico'}));
   startExam({title:'Simulacro TAI',mode:'sim',minutes:120,parts:[{name:'Primera parte',qs,max:50,min:25},{name:`Supuesto Bloque ${ROMAN[supBloque]}`,qs:sqs.slice(0,20),sup,max:50,min:25}]});
 }
@@ -325,7 +326,7 @@ function buildRepasoFallos(){
   if(!qs.length){toast('Aún no tienes preguntas falladas guardadas');return}
   startExam({title:'Repaso de mis fallos',mode:'test',instant:true,parts:[{name:'Fallos',qs:pickFrom(qs,40),max:10}]});
 }
-function buildSupuesto(i){const sup=D.sup[i];startExam({title:'Supuesto: '+sup.title,mode:'test',minutes:30,parts:[{name:`Supuesto Bloque ${ROMAN[sup.b]}`,qs:sup.qs.map(x=>({...x,b:sup.b,t:x.t||0})),sup,max:50,min:25}]})}
+function buildSupuesto(i){const sup=D.sup[i];startExam({title:'Supuesto: '+sup.title,mode:'test',minutes:30,parts:[{name:sup.fmt==='2027'?`Supuesto Bloques II y ${ROMAN[sup.b]}`:`Supuesto Bloque ${ROMAN[sup.b]}`,qs:sup.qs.map(x=>({...x,b:sup.b,t:x.t||0})),sup,max:50,min:25}]})}
 function buildGen(kind){const qs=[];for(let k=0;k<20;k++)qs.push(kind==='sub'?genSubnet():genBase());startExam({title:kind==='sub'?'Entrenador de subnetting':'Conversión entre bases',mode:'test',instant:true,parts:[{name:'Práctica',qs,max:10}]})}
 function buildOficial(i,sup){
   const ex=D.ex[i];
@@ -333,6 +334,93 @@ function buildOficial(i,sup){
   const parts=[mk(ex.parts[0])];
   if(sup)parts.push(mk(ex.parts[sup]));
   startExam({title:ex.title+(sup?'':' · 1ª parte'),mode:sup?'oficial':'test',minutes:sup?120:80,parts});
+}
+// ---------- convocatoria 2027 ----------
+const MIX27={1:20,2:18,3:21,4:21};
+const isIA=q=>(q.b===2&&q.t===6)||/inteligencia artificial|\bIA\b|2024\/1689|AESIA|aprendizaje (autom|supervis|profundo)|red(es)? neuronal|LLM|modelo de lenguaje|prompt|embedding|alucinaci/i.test(q.q+' '+q.o.join(' '));
+const isNov=q=>q.n27||isIA(q)||(q.b===1&&q.t===8&&/CCN-STIC 8\d\d/.test(q.q))||(q.b===2&&q.t===2&&/videoconf|MCU|SIP|WebRTC|H\.32/i.test(q.q));
+function mixPick(mix,pool){
+  let qs=[];
+  for(const b of [1,2,3,4]){
+    let n=mix[b];
+    if(b===4){qs.push(genSubnet(),genSubnet());n-=2}
+    if(b===2){qs.push(genBase());n-=1}
+    const temas=shuffle(Object.keys(TEMARIO[b].t).map(Number));const per={};temas.forEach(t=>per[t]=0);
+    for(let k=0;k<n;k++)per[temas[k%temas.length]]++;
+    const sel=[];
+    for(const t of temas)sel.push(...pickFrom(pool.filter(q=>q.b===b&&q.t===t),per[t]));
+    if(sel.length<n){const used=new Set(sel.map(q=>q.id));sel.push(...pickFrom(pool.filter(q=>q.b===b&&!used.has(q.id)),n-sel.length))}
+    qs.push(...sel);
+  }
+  return shuffle(qs);
+}
+function sim27(opt){
+  const qs=mixPick(MIX27,D.q).slice(0,80);
+  const sups=D.sup.filter(s=>s.fmt==='2027'&&s.b===opt);const sup=sups[rnd(sups.length)];
+  startExam({title:'Simulacro convocatoria 2027',mode:'sim',minutes:120,parts:[{name:'Primera parte',qs,max:50,min:25},{name:`Supuesto Bloques II y ${ROMAN[opt]}`,qs:sup.qs.map(x=>({...x,b:opt,t:x.t||0,s:'Supuesto formato 2027'})),sup,max:50,min:25}]});
+}
+function t27(kind,arg){
+  let qs,title,minutes=0,instant=true,max=10;
+  const all=D.q;
+  if(kind==='rapido'){qs=mixPick({1:Math.round(arg*.25),2:Math.round(arg*.22),3:Math.round(arg*.26),4:arg-Math.round(arg*.25)-Math.round(arg*.22)-Math.round(arg*.26)},all).slice(0,arg);title=`Test rápido 2027 · ${arg} preguntas`;instant=arg<=25}
+  else if(kind==='primera'){qs=mixPick(MIX27,all).slice(0,80);title='Primera parte 2027 (80 preguntas)';minutes=80;instant=false;max=50}
+  else if(kind==='contra'){qs=mixPick({1:8,2:7,3:7,4:8},all).slice(0,30);title='Contrarreloj · 30 preguntas en 20 min';minutes=20;instant=false}
+  else if(kind==='express'){qs=mixPick({1:3,2:2,3:2,4:3},all).slice(0,10);title='Exprés · 10 preguntas en 5 min';minutes=5;instant=false}
+  else if(kind==='bloque'){qs=pickFrom(all.filter(q=>q.b===arg),25);if(arg===4)qs=shuffle([...qs.slice(0,22),genSubnet(),genSubnet(),genSubnet()]);if(arg===2)qs=shuffle([...qs.slice(0,23),genBase(),genBase()]);title=`Bloque ${ROMAN[arg]} · 25 preguntas`;minutes=20;instant=false}
+  else if(kind==='tema'){const[b,t]=arg;qs=pickFrom(all.filter(q=>q.b===b&&q.t===t),15);if(b===4&&t===7)qs=shuffle([...qs.slice(0,10),...Array.from({length:5},genSubnet)]);if(b===2&&t===1)qs=shuffle([...qs.slice(0,12),genBase(),genBase(),genBase()]);title=`B-${ROMAN[b]} T${t} · ${TEMARIO[b].t[t]}`}
+  else if(kind==='nov'){qs=pickFrom(all.filter(isNov),arg);title='Novedades de la convocatoria 2027'}
+  else if(kind==='ia'){qs=pickFrom(all.filter(isIA),arg);title='Inteligencia artificial (B-II T6 y Reglamento de IA)'}
+  else if(kind==='iaexam'){qs=pickFrom(all.filter(isIA),30);title='Examen de IA · 30 preguntas en 25 min';minutes=25;instant=false}
+  else if(kind==='oficial'){qs=pickFrom(all.filter(q=>q.off),arg);title=`Preguntas oficiales TAI · ${arg}`}
+  else if(kind==='nuevas'){const S=ST.get('qs',{});qs=pickFrom(all.filter(q=>!S[q.id]),arg);title='Preguntas que aún no has visto'}
+  else if(kind==='debiles'){const T=ST.get('temas',{});const ranked=Object.entries(T).filter(([k,v])=>v.c+v.w>=3).sort((a,b)=>a[1].c/(a[1].c+a[1].w)-b[1].c/(b[1].c+b[1].w)).slice(0,4).map(([k])=>k);
+    if(!ranked.length){toast('Haz antes algunos tests para detectar tus temas débiles');return}
+    qs=pickFrom(all.filter(q=>ranked.includes(q.b+'.'+q.t)),25);title='Mis temas más flojos: '+ranked.map(k=>'B-'+ROMAN[k[0]]+' T'+k.split('.')[1]).join(', ')}
+  else if(kind==='supuesto'){buildSupuesto(arg);return}
+  if(!qs||!qs.length){toast('No hay preguntas disponibles para ese test');return}
+  startExam({title,mode:'test',minutes,instant,parts:[{name:'Test',qs,max}]});
+}
+function viewC2027(){
+  const nNov=D.q.filter(isNov).length,nIA=D.q.filter(isIA).length;
+  const sup27=D.sup.map((s,i)=>[s,i]).filter(([s])=>s.fmt==='2027');
+  const tile=(ic,t,p,on)=>`<button class="tile" onclick="${on}"><span class="ic">${ic}</span><h3>${t}</h3><p>${p}</p></button>`;
+  let h=`<h1>Convocatoria 2027 <span class="pill" style="background:#fff4cc;color:#7a5b00;vertical-align:middle">Nuevo temario · 34 temas</span></h1>
+  <p class="lead">Convocatoria publicada en el BOE de 26/11/2026 (BOE-A-2026-24839). Novedades: nuevo tema 6 del Bloque II (inteligencia artificial, BI, cuadros de mando, OLTP/OLAP), Reglamento europeo de IA en el tema 7 del Bloque I, guías CCN-STIC 800 en el tema 8 y videoconferencia en el tema 2 del Bloque II. El supuesto práctico pasa a elegirse entre <b>Bloques II y III</b> o <b>Bloques II y IV</b>.</p>`;
+  h+=`<h2>Simulacros con el formato 2027</h2><div class="grid">
+  <button class="tile hero" onclick="sim27(3)"><span class="ic">⏱️</span><h3>Simulacro 2027 · supuesto de Bloques II y III</h3><p>80 preguntas de los 34 temas + supuesto de 20 (desarrollo con IA/BI) · 120 min · −1/3 por error.</p></button>
+  <button class="tile hero" onclick="sim27(4)"><span class="ic">⏱️</span><h3>Simulacro 2027 · supuesto de Bloques II y IV</h3><p>80 preguntas de los 34 temas + supuesto de 20 (sistemas, puestos y redes) · 120 min · −1/3 por error.</p></button>
+  ${tile('📝','Solo primera parte','80 preguntas del temario 2027 en 80 minutos, nota sobre 50.',"t27('primera')")}
+  </div>`;
+  h+=`<h2>Lo nuevo de 2027</h2><div class="grid">
+  ${tile('🆕','Test de novedades · 20',`Preguntas de los epígrafes nuevos (${nNov} disponibles).`,"t27('nov',20)")}
+  ${tile('🆕','Test de novedades · 50','Repaso amplio de todo lo que entra nuevo.',"t27('nov',50)")}
+  ${tile('🤖','Inteligencia artificial · 20',`Fundamentos de IA, BI, OLTP/OLAP y Reglamento (UE) 2024/1689 (${nIA} preguntas).`,"t27('ia',20)")}
+  ${tile('🤖','Examen de IA','30 preguntas de IA en 25 minutos, corrección al final.',"t27('iaexam')")}
+  </div>`;
+  h+=`<h2>Supuestos prácticos formato 2027</h2><div class="grid">${sup27.map(([s,i])=>tile(s.b===3?'💻':'🖧',esc(s.title.replace('2027 · ','')),`Bloques II y ${ROMAN[s.b]} · 20 preguntas · 30 min`,`t27('supuesto',${i})`)).join('')}</div>`;
+  h+=`<h2>Tests rápidos de todo el temario</h2><div class="grid">
+  ${tile('⚡','Exprés','10 preguntas en 5 minutos.',"t27('express')")}
+  ${tile('🎯','10 preguntas','Corrección al momento.',"t27('rapido',10)")}
+  ${tile('🎯','25 preguntas','Corrección al momento.',"t27('rapido',25)")}
+  ${tile('🎯','50 preguntas','Corrección al final.',"t27('rapido',50)")}
+  ${tile('🎯','100 preguntas','Maratón de todo el temario, corrección al final.',"t27('rapido',100)")}
+  ${tile('⏳','Contrarreloj','30 preguntas en 20 minutos.',"t27('contra')")}
+  </div>`;
+  h+=`<h2>Por bloque (25 preguntas · 20 min)</h2><div class="grid">${[1,2,3,4].map(b=>tile(['','⚖️','🖥️','💻','🖧'][b],'Bloque '+ROMAN[b],esc(TEMARIO[b].n),`t27('bloque',${b})`)).join('')}</div>`;
+  h+=`<h2>Personalizados</h2><div class="grid">
+  ${tile('📉','Mis temas más flojos','25 preguntas de los 4 temas en los que peor vas.',"t27('debiles')")}
+  ${tile('🔁','Mis fallos','Las preguntas que fallaste la última vez.',"buildRepasoFallos()")}
+  ${tile('✨','Preguntas nuevas para mí','30 preguntas que todavía no has visto.',"t27('nuevas',30)")}
+  ${tile('🏛️','Solo preguntas oficiales','30 preguntas de exámenes TAI reales.',"t27('oficial',30)")}
+  ${tile('🌐','Subnetting','20 ejercicios generados.',"buildGen('sub')")}
+  ${tile('🔢','Bases numéricas','20 conversiones generadas.',"buildGen('base')")}
+  </div>`;
+  h+=`<h2>Los 34 temas uno a uno (15 preguntas)</h2>`;
+  for(const b of [1,2,3,4]){h+=`<details class="blk" ${b===2?'open':''}><summary><span>Bloque ${ROMAN[b]}. ${esc(TEMARIO[b].n)}</span><span class="muted">${Object.keys(TEMARIO[b].t).length} temas</span></summary><div class="body"><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">`;
+    for(const t in TEMARIO[b].t){const n=D.q.filter(q=>q.b===b&&q.t==t).length;const nuevo=(b===2&&t==6)||(b===1&&(t==7||t==8))||(b===2&&t==2);
+      h+=`<button class="tile" style="padding:12px" onclick="t27('tema',[${b},${t}])"><h3 style="font-size:15px">T${t}${nuevo?' <span class="pill" style="background:#fff4cc;color:#7a5b00">novedad</span>':''}</h3><p>${esc(TEMARIO[b].t[t])}</p><p class="muted">${n} preguntas</p></button>`}
+    h+=`</div></div></details>`}
+  $('#app').innerHTML=h;
 }
 // ---------- vistas ----------
 function viewHome(){
@@ -342,6 +430,7 @@ function viewHome(){
   let h=`<h1>Prepara el examen TAI</h1><p class="lead">${D.q.length} preguntas del temario 2027 (incluidas ${D.q.filter(q=>q.off).length} de exámenes oficiales TAI anteriores), ${D.sup.length} supuestos prácticos y generadores ilimitados de subnetting y conversión de bases.</p>`;
   h+=`<div class="grid">
   <button class="tile hero" onclick="go('simcfg')"><span class="ic">⏱️</span><h3>Simulacro completo del examen</h3><p>80 preguntas de todo el temario + supuesto práctico de 20 (Bloque III o IV) · 120 minutos · error −1/3 · nota sobre 100 como en el ejercicio único.</p><div>${last?`<span class="pill">Último: ${last.res.reduce((s,r)=>s+r.s,0).toFixed(1)} / 100</span>`:''}<span class="pill">${sims.length} simulacros hechos</span></div></button>
+  <button class="tile" onclick="go('c2027')" style="border-color:var(--gold)"><span class="ic">🆕</span><h3>Convocatoria 2027</h3><p>Nuevo temario de 34 temas con IA, supuestos Bloques II+III / II+IV y más de 20 modalidades de test.</p></button>
   <button class="tile" onclick="go('temas')"><span class="ic">📚</span><h3>Test por bloques y temas</h3><p>Elige temas, número de preguntas y corrección al momento o al final.</p></button>
   <button class="tile" onclick="go('oficiales')"><span class="ic">🏛️</span><h3>Exámenes oficiales</h3><p>${D.ex.length?'Los '+D.ex.length+' últimos exámenes del INAP (2023, 2024 y 2026) con su plantilla definitiva.':'Preguntas de convocatorias TAI anteriores.'}</p></button>
   <button class="tile" onclick="go('supuestos')"><span class="ic">🧩</span><h3>Supuestos prácticos</h3><p>Casos de Bloque III (desarrollo) y Bloque IV (sistemas) de 20 preguntas.</p></button>
@@ -376,7 +465,7 @@ function viewTemas(){
 }
 function toggleBlock(b){const xs=[...document.querySelectorAll(`input[name=tema][value^="${b}."]`)];const all=xs.every(x=>x.checked);xs.forEach(x=>x.checked=!all)}
 function viewSupuestos(){
-  $('#app').innerHTML=`<h1>Supuestos prácticos</h1><p class="lead">Segunda parte del ejercicio: un caso práctico con 20 preguntas. 30 minutos orientativos.</p><div class="grid">${D.sup.map((s,i)=>`<button class="tile" onclick="buildSupuesto(${i})"><span class="ic">${s.off?'🏛️':(s.b===3?'💻':'🖧')}</span><h3>${esc(s.title)}</h3><p>Bloque ${ROMAN[s.b]} · ${s.qs.length} preguntas${s.off?' · examen oficial INAP':' · caso de práctica'}</p></button>`).join('')}</div>`;
+  $('#app').innerHTML=`<h1>Supuestos prácticos</h1><p class="lead">Segunda parte del ejercicio: un caso práctico con 20 preguntas. 30 minutos orientativos.</p><div class="grid">${D.sup.map((s,i)=>`<button class="tile" onclick="buildSupuesto(${i})"><span class="ic">${s.fmt==='2027'?'🆕':s.off?'🏛️':(s.b===3?'💻':'🖧')}</span><h3>${esc(s.title)}</h3><p>${s.fmt==='2027'?'Formato 2027 · Bloques II y '+ROMAN[s.b]:'Bloque '+ROMAN[s.b]} · ${s.qs.length} preguntas${s.off?' · examen oficial INAP':' · caso de práctica'}</p></button>`).join('')}</div>`;
 }
 function viewOficiales(){
   const off=D.q.filter(q=>q.off);
@@ -406,7 +495,7 @@ let VIEW='home';
 function go(v){
   if(VIEW==='exam'&&v!=='exam'&&v!=='result'&&EX&&!EX.done){if(!confirmLeave())return}
   VIEW=v;document.querySelectorAll('#topnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  ({home:viewHome,temas:viewTemas,oficiales:viewOficiales,stats:viewStats,simcfg:viewSimCfg,supuestos:viewSupuestos,exam:renderExam,result:renderResult})[v]();
+  ({c2027:viewC2027,home:viewHome,temas:viewTemas,oficiales:viewOficiales,stats:viewStats,simcfg:viewSimCfg,supuestos:viewSupuestos,exam:renderExam,result:renderResult})[v]();
   window.scrollTo({top:0});
 }
 let leaveArmed=0;
